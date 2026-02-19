@@ -178,7 +178,7 @@ def load_cytobands(file):
         for i, line in enumerate(f):
             try:
                 chrom, start, end, name, btype = line.strip().split()
-            except:
+            except Exception:
                 warnings.warn(f"Error in line {i}. Skipping.")
             else:
                 blists = banddict.setdefault(chrom, ([], [], []))

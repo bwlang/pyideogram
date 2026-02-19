@@ -1,4 +1,12 @@
-from .ideogram import ideogramh, ideogramv, zoom, BANDCOL, full_ideogram
-from .tracks import genetrack
-from .dataloader import Exon, Transcript, Gene, GeneTree, load_gff_tree
-from .misc import set_genome_xticks
+from .ideogram import ideogramh as ideogramh
+from .ideogram import ideogramv as ideogramv
+from .ideogram import zoom as zoom
+from .ideogram import BANDCOL as BANDCOL
+from .ideogram import full_ideogram as full_ideogram
+from .tracks import genetrack as genetrack
+from .dataloader import Exon as Exon
+from .dataloader import Transcript as Transcript
+from .dataloader import Gene as Gene
+from .dataloader import GeneTree as GeneTree
+from .dataloader import load_gff_tree as load_gff_tree
+from .misc import set_genome_xticks as set_genome_xticks

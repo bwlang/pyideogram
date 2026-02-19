@@ -1,0 +1,7 @@
+UCSC_API_URL: https://api.genome.ucsc.edu/getData/track?genome=hs1&track=hub_3671779_cytoBandIdeo&maxItemsOutput=2000
+downloadTime: 2026:02:19T23:05:57Z
+downloadTimeStamp: 1771542357
+genome: hs1
+trackType: bigBed 4 +
+hubUrl: /gbdb/hs1/hubs/public/hub.txt
+bigDataUrl: /gbdb/hs1/cytoBandMapped/cytoBandMapped.bb

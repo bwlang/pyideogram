@@ -5,26 +5,25 @@ Created on Wed Apr 26 18:20:10 2023
 
 @author: balthasar
 """
-import numpy as np
-import matplotlib.pyplot as plt
-from .dataloader import load_gff_tree, Exon, Transcript, Gene, GeneTree
-from .matplotlib_extension import (
-    ReverseFancyPatch,
-    AngledBox,
-    ThinArrow,
-    Arrowed,
-)
-from matplotlib.patches import FancyBboxPatch
-import matplotlib.patheffects as pe
-from matplotlib.patches import BoxStyle
 
-from pathlib import Path
+import importlib.resources as pkg_resources
 import lzma
 import pickle
+from pathlib import Path
+
+import matplotlib.patheffects as pe
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.patches import BoxStyle, FancyBboxPatch
 
 from . import annotation
-import importlib.resources as pkg_resources
-
+from .dataloader import Exon, Gene, GeneTree, Transcript, load_gff_tree  # noqa: F401
+from .matplotlib_extension import (
+    AngledBox,
+    Arrowed,
+    ReverseFancyPatch,
+    ThinArrow,
+)
 
 _ANNOTATION_CACHE_ = {}
 _ANNOTATION_BUILTIN_CACHE_ = {}
@@ -114,6 +113,7 @@ def genetrack(
     region,
     /,
     geneinfo=None,
+    assembly="hg38",
     ax=None,
     lanenum=0,
     textlane=None,
@@ -136,8 +136,11 @@ def genetrack(
     geneinfo : file, str, pathlib.Path, intervaltree, optional
         A path to an annotation file in gff or gtf format or a
         intervaltree that was created from the load_gff/gtf function from this
-        library. If no value is provided, the MANE annotations for hg38, which
-        are included in this package, are used.
+        library. If no value is provided, the MANE annotations for the selected
+        assembly are used.
+    assembly : str, optional
+        The genome assembly to use for built-in annotations. Can be "hg38"
+        (default) or "hs1" (T2T-CHM13v2.0). Only used when geneinfo is None.
     ax : matplotlib.Axes, optional
         An matplotlib axes object that will be used to plot the genes, if
         provided. If not provided plt.gca will be called to get one.
@@ -206,13 +209,16 @@ def genetrack(
         ############################# annot  handling #############################
 
         if geneinfo is None:
-            if chrom in _ANNOTATION_BUILTIN_CACHE_:
-                geneinfo = _ANNOTATION_BUILTIN_CACHE_[chrom]
+            cache_key = (chrom, assembly)
+            if cache_key in _ANNOTATION_BUILTIN_CACHE_:
+                geneinfo = _ANNOTATION_BUILTIN_CACHE_[cache_key]
             else:
-                annot_file = (
-                    pkg_resources.files(annotation)
-                    / f"MANE38_{chrom}.pickle.xz"
-                )
+                if assembly == "hs1":
+                    annot_filename = f"MANEhs1_{chrom}.pickle.xz"
+                else:
+                    annot_filename = f"MANE38_{chrom}.pickle.xz"
+
+                annot_file = pkg_resources.files(annotation) / annot_filename
 
                 with pkg_resources.as_file(annot_file) as f:
                     if f.is_file():
@@ -225,11 +231,11 @@ def genetrack(
                             """
                         )
 
-                _ANNOTATION_BUILTIN_CACHE_[chrom] = geneinfo
+                _ANNOTATION_BUILTIN_CACHE_[cache_key] = geneinfo
 
         elif isinstance(geneinfo, GeneTree):
             pass
-            #print("tree given")
+            # print("tree given")
         elif isinstance(geneinfo, str) or isinstance(geneinfo, Path):
             geneinfo = load_gff_tree(geneinfo, chrom)
         else:
@@ -393,9 +399,7 @@ def genetrack(
                 if textlane:
                     y += 1
 
-                tt = ax.text(
-                    tstart + tlen / 2, y + LANEHEIGHT / 2, textv, **textkwargs
-                )
+                tt = ax.text(tstart + tlen / 2, y + LANEHEIGHT / 2, textv, **textkwargs)
                 if (
                     text_clip_width
                     and tt.get_window_extent()

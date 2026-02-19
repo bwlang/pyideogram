@@ -5,29 +5,27 @@ Created on Thu Feb 16 09:09:33 2023
 
 @author: balthasar
 """
-import matplotlib.path as mpath
-import numpy as np
-import lzma
-import pickle
-from operator import sub
-import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch, Patch
-from matplotlib import cbook
-from .matplotlib_extension import (
-    Chromosomeconnection,
-    SideRound,
-    AngledBox,
-    ReverseFancyPatch,
-)
-
-
-import warnings
-from . import annotation
-from .dataloader import load_cytobands
-import matplotlib.patheffects as pe
 
 import importlib.resources as pkg_resources
+import lzma
+import pickle
+import warnings
 
+import matplotlib.path as mpath
+import matplotlib.patheffects as pe
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib import cbook
+from matplotlib.patches import FancyBboxPatch, Patch
+
+from . import annotation
+from .dataloader import load_cytobands
+from .matplotlib_extension import (
+    AngledBox,
+    Chromosomeconnection,
+    ReverseFancyPatch,
+    SideRound,
+)
 
 ###############################################################################
 # %% ################################ functions ################################
@@ -48,13 +46,14 @@ BANDCOL = {
 def ideogramh(
     chrom: str,
     bands=None,
+    assembly="hg38",
     ax: plt.Axes = None,
     round_pct: float = 0.55,
     color: dict = BANDCOL,
     style="round",
     names=False,
     textkwargs={},
-    **ideokwargs
+    **ideokwargs,
 ):
     """
     Plot the ideogram of a chromosome
@@ -64,13 +63,17 @@ def ideogramh(
     chrom : str
         Mandatory. The chromosome which should be plotted.
     bands : None, path like, dictionary
-        If this is None the cytoband file shipped with this package is used,
-        which contains annotation for hg19 and hg39. They are differentiated by
-        the absence or presence of 'chr' respectively.
+        If this is None the built-in cytoband file for the selected assembly
+        is used. Use the assembly parameter to select between hg38, hg19,
+        and hs1.
         If bands is a dictionary, it is assumed to be loaded by the load_cytobands
         function from this package.
         If bands is a string or path and can be interpreted by open it load_cytobands
         will be executed to load the file inside the function instead.
+    assembly : str, optional
+        The genome assembly to use for built-in cytobands. Can be "hg38"
+        (default), "hg19", or "hs1" (T2T-CHM13v2.0). Only used when bands
+        is None. Ignored if bands is provided explicitly.
     ax : plt.Axes
         Axes to plot on. If not given it is automatically determined.
     round_pct : float
@@ -97,8 +100,19 @@ def ideogramh(
 
     # centromer style can be round or angled
     if bands is None:
+        if assembly == "hs1":
+            cytoband_file = "cytoBands_hs1.pickle.xz"
+        elif assembly == "hg38":
+            cytoband_file = "cytoBands_hg38.pickle.xz"
+        elif assembly == "hg19":
+            cytoband_file = "cytoBands_hg19.pickle.xz"
+        else:
+            raise ValueError(
+                f"Unknown assembly {assembly!r}. "
+                "Use 'hg38', 'hg19', or 'hs1', or pass a bands file/dict directly."
+            )
         with pkg_resources.as_file(
-            pkg_resources.files(annotation) / "cytoBands.pickle.xz"
+            pkg_resources.files(annotation) / cytoband_file
         ) as f:
             bands = pickle.load(lzma.open(f))
     elif isinstance(bands, dict):
@@ -126,7 +140,7 @@ def ideogramh(
     ideokwargs = cbook.normalize_kwargs(ideokwargs, Patch)
     ideokwargs = {"edgecolor": "k"} | ideokwargs
     # ideokwargs.setdefault('orientation', 'horizontal')
-    orientation = ideokwargs.pop('orientation', "horizontal")
+    orientation = ideokwargs.pop("orientation", "horizontal")
 
     # TODO: it should be possible to just hand orientation to ax.bar, as per the
     # undocumented api in the matplotlib source code but for some reason that
@@ -142,9 +156,8 @@ def ideogramh(
             1,
             band_start,
             # maybe defaultdict is better.
-            color=[color[bt] if bt in color else (
-                1, 1, 1) for bt in band_type],
-            ** ideokwargs
+            color=[color[bt] if bt in color else (1, 1, 1) for bt in band_type],
+            **ideokwargs,
         )
 
         cornerref = ([0, 1], [2, 3])
@@ -159,23 +172,22 @@ def ideogramh(
             1,
             band_start,
             # maybe defaultdict is better.
-            color=[color[bt] if bt in color else (
-                1, 1, 1) for bt in band_type],
-            ** ideokwargs
+            color=[color[bt] if bt in color else (1, 1, 1) for bt in band_type],
+            **ideokwargs,
         )
 
         cornerref = ([0, 3], [1, 2])
 
     # remove all arguments that are used in bar internally.
-    ideokwargs.pop('edgecolor', None)
-    ideokwargs.pop('linewidth', None)
-    ideokwargs.pop('hatch', None)
-    ideokwargs.pop('xerr', None)
-    ideokwargs.pop('yerr', None)
-    ideokwargs.pop('error_kw', None)
-    ideokwargs.pop('ecolor', None)
-    ideokwargs.pop('capsize', None)
-    ideokwargs.pop('orientation', None)
+    ideokwargs.pop("edgecolor", None)
+    ideokwargs.pop("linewidth", None)
+    ideokwargs.pop("hatch", None)
+    ideokwargs.pop("xerr", None)
+    ideokwargs.pop("yerr", None)
+    ideokwargs.pop("error_kw", None)
+    ideokwargs.pop("ecolor", None)
+    ideokwargs.pop("capsize", None)
+    ideokwargs.pop("orientation", None)
 
     fs = 5
     textkwargs = {
@@ -209,8 +221,7 @@ def ideogramh(
 
     if style == "angled":
         if orientation == "vertical":
-            warnings.warn(
-                "Angled look is not supported on vertical plots right now")
+            warnings.warn("Angled look is not supported on vertical plots right now")
         angled_patch += [barpatches[centro_pos[0]], ax.patches[centro_pos[1]]]
     else:
         round_patch += [
@@ -224,13 +235,13 @@ def ideogramh(
 
         if orientation == "vertical":
             Box = SideRound(
-                yround=min([((round_pct*0.9)*ratio) / bb.height, 2]),
+                yround=min([((round_pct * 0.9) * ratio) / bb.height, 2]),
                 xround=0.9,
                 corners=cornerref[i % 2],
             )
         else:
             Box = SideRound(
-                xround=min([((round_pct*0.9)/ratio) / bb.width, 2]),
+                xround=min([((round_pct * 0.9) / ratio) / bb.width, 2]),
                 yround=0.9,
                 corners=cornerref[i % 2],
             )
@@ -278,17 +289,19 @@ def ideogramh(
 def ideogramv(
     chrom: str,
     bands=None,
+    assembly="hg38",
     ax: plt.Axes = None,
     round_pct: float = 0.55,
     color: dict = BANDCOL,
     names=False,
     textkwargs={},
-    **ideokwargs
+    **ideokwargs,
 ):
 
     return ideogramh(
         chrom,
         bands=bands,
+        assembly=assembly,
         ax=ax,
         round_pct=round_pct,
         color=color,
@@ -296,11 +309,11 @@ def ideogramv(
         names=names,
         textkwargs=textkwargs,
         orientation="vertical",
-        ** ideokwargs
+        **ideokwargs,
     )
 
 
-def full_ideogram(bands=None, fig=None, orientation="h"):
+def full_ideogram(bands=None, assembly="hg38", fig=None, orientation="h"):
     """
     This generates a full ideogram for the specified bands or for hg38,
     if bands are 'None'. I made this ages ago and testing it still work.
@@ -310,6 +323,10 @@ def full_ideogram(bands=None, fig=None, orientation="h"):
     ----------
     bands: filepath, dict or None, optional
         Bands dict. Need to be loaded already. The default is None.
+    assembly : str, optional
+        The genome assembly to use for built-in cytobands. Can be "hg38"
+        (default), "hg19", or "hs1" (T2T-CHM13v2.0). Only used when bands
+        is None. Ignored if bands is provided explicitly.
     fig: optional
         A matplotlib figure object. If none is given, a new one will be made.
     orientation: str, optional
@@ -331,8 +348,19 @@ def full_ideogram(bands=None, fig=None, orientation="h"):
     # TODO: Load bands file and also support non-human bands
 
     if bands is None:
+        if assembly == "hs1":
+            cytoband_file = "cytoBands_hs1.pickle.xz"
+        elif assembly == "hg38":
+            cytoband_file = "cytoBands_hg38.pickle.xz"
+        elif assembly == "hg19":
+            cytoband_file = "cytoBands_hg19.pickle.xz"
+        else:
+            raise ValueError(
+                f"Unknown assembly {assembly!r}. "
+                "Use 'hg38', 'hg19', or 'hs1', or pass a bands file/dict directly."
+            )
         with pkg_resources.as_file(
-            pkg_resources.files(annotation) / "cytoBands.pickle.xz"
+            pkg_resources.files(annotation) / cytoband_file
         ) as f:
             bands = pickle.load(lzma.open(f))
         chrnum = 24
@@ -343,16 +371,14 @@ def full_ideogram(bands=None, fig=None, orientation="h"):
         else:
             try:
                 bands = load_cytobands(bands)
-            except:
-                ValueError("Bands must be a dict, file or None")
+            except Exception:
+                raise ValueError("Bands must be a dict, file or None")
 
         chrnum = len(bands)
         chroms = list(bands.keys())
 
     if orientation not in {"h", "horizontal", "v", "vertical"}:
-        raise ValueError(
-            "Orientation needs to be either horizontal or vertical"
-        )
+        raise ValueError("Orientation needs to be either horizontal or vertical")
     h = False
     if orientation in {"h", "horizontal"}:
         h = True
@@ -363,9 +389,7 @@ def full_ideogram(bands=None, fig=None, orientation="h"):
     axes = []
     for i, chrom in enumerate(chroms):
         kwargs = (
-            {"sharey" if orientation == "v" else "sharex": axes[0]}
-            if i != 0
-            else {}
+            {"sharey" if orientation == "v" else "sharex": axes[0]} if i != 0 else {}
         )
 
         if orientation == "h":
@@ -388,9 +412,9 @@ def full_ideogram(bands=None, fig=None, orientation="h"):
 
         match orientation:
             case "h":
-                ideogramh(chrom, bands, ax)
+                ideogramh(chrom, bands, ax=ax)
             case "v":
-                ideogramv(chrom, bands, ax)
+                ideogramv(chrom, bands, ax=ax)
 
     return fig
 
@@ -401,7 +425,7 @@ def zoom(
     /,
     limits=None,
     zoomtype="curve",
-    bend = 0.1,
+    bend=0.1,
 ):
     """
     Plot the ideogram of a chromosome

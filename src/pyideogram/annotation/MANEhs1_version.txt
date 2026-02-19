@@ -1,0 +1,8 @@
+GFF_URL: https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/009/914/755/GCF_009914755.1_T2T-CHM13v2.0/GCF_009914755.1_T2T-CHM13v2.0_genomic.gff.gz
+REPORT_URL: https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/009/914/755/GCF_009914755.1_T2T-CHM13v2.0/GCF_009914755.1_T2T-CHM13v2.0_assembly_report.txt
+#!gff-spec-version 1.21
+#!processor NCBI annotwriter
+#!genome-build T2T-CHM13v2.0
+#!genome-build-accession NCBI_Assembly:GCF_009914755.1
+#!annotation-date 08/01/2025
+#!annotation-source NCBI RefSeq GCF_009914755.1-RS_2025_08

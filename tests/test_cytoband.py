@@ -1,5 +1,4 @@
 import os
-import pytest
 import matplotlib
 matplotlib.use("Agg")
 from matplotlib import pyplot as plt
